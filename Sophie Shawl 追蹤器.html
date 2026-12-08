@@ -1,0 +1,729 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sophie Shawl 追蹤器</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: phone-first single column. A hero card with the current row on top,
+   the shawl silhouette (width = stitches, length = rows) growing below it,
+   details after, and a thumb-reach action bar pinned to the bottom edge.
+   Palette is taken from the photos: chocolate shawl, brick wall (increases),
+   moss between the cobblestones (decreases). */
+:root{
+  --bg:#EDEBE8;
+  --surface:#F8F6F3;
+  --sunk:#E6E1DB;
+  --ink:#241B18;
+  --muted:#6B5F59;
+  --line:#D8D1CA;
+  --primary:#3A2620;
+  --on-primary:#FAF6F1;
+  --inc:#A63A25;
+  --inc-bg:#F4DED7;
+  --dec:#3F6B4B;
+  --dec-bg:#DDE9DE;
+  --font-display:"Bricolage Grotesque","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-body:"DM Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161110;
+    --surface:#211A17;
+    --sunk:#2E2522;
+    --ink:#EFE7E0;
+    --muted:#A8998F;
+    --line:#3B302B;
+    --primary:#D8924F;
+    --on-primary:#1C1109;
+    --inc:#F0937B;
+    --inc-bg:#3E211A;
+    --dec:#98C4A0;
+    --dec-bg:#1F3326;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161110;
+  --surface:#211A17;
+  --sunk:#2E2522;
+  --ink:#EFE7E0;
+  --muted:#A8998F;
+  --line:#3B302B;
+  --primary:#D8924F;
+  --on-primary:#1C1109;
+  --inc:#F0937B;
+  --inc-bg:#3E211A;
+  --dec:#98C4A0;
+  --dec-bg:#1F3326;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.5;
+  padding-block:20px 132px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--inc);outline-offset:2px}
+.app{max-width:720px;margin:0 auto;display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+h1,h2,h3,p,ol,dl,dd{margin:0}
+h2{font-family:var(--font-display);font-size:1.0625rem;font-weight:700;letter-spacing:.01em}
+.small{font-size:.8125rem;color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+.top{display:grid;gap:10px;padding-top:4px}
+.eyebrow{font-size:.75rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--font-display);font-weight:800;font-size:clamp(2rem,9vw,2.75rem);line-height:1.05;letter-spacing:-.01em;text-wrap:balance}
+.spec{color:var(--muted);font-size:.875rem}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:var(--sunk);border-radius:12px;max-width:420px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:700;cursor:pointer}
+.seg button[aria-checked="true"]{background:var(--primary);color:var(--on-primary)}
+.custom{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.875rem}
+.custom input{width:5.5rem}
+
+input[type=number],select,textarea{
+  background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:44px;max-width:100%;
+}
+textarea{width:100%;min-height:6.5rem;resize:vertical}
+
+/* hero */
+.hero{display:grid;gap:14px;border-width:2px;border-color:var(--primary)}
+.hero-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.pill{display:inline-block;padding:4px 11px;border-radius:99px;font-size:.8125rem;font-weight:700;background:var(--sunk)}
+.pill.inc{background:var(--inc-bg);color:var(--inc)}
+.pill.dec{background:var(--dec-bg);color:var(--dec)}
+.side{font-family:var(--font-mono);font-size:.875rem;font-weight:500;padding:3px 10px;border:1px solid var(--ink);border-radius:6px}
+.rownum{display:flex;align-items:baseline;gap:10px}
+.big{font-family:var(--font-display);font-weight:800;font-size:4.25rem;line-height:.95;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.of{color:var(--muted);font-size:.9375rem}
+.callout{padding:10px 14px;border-radius:10px;font-size:.9375rem;background:var(--sunk)}
+.callout.inc{background:var(--inc-bg);color:var(--inc)}
+.callout.dec{background:var(--dec-bg);color:var(--dec)}
+.callout b{font-size:1.0625rem;margin-right:.35em}
+.steps{list-style:none;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:minmax(5.5rem,auto) 1fr;gap:12px;align-items:start}
+.steps code{font-family:var(--font-mono);font-size:.9375rem;font-weight:500;background:var(--sunk);padding:3px 9px;border-radius:6px;text-align:center;white-space:nowrap}
+.steps span{min-width:0}
+.cast{font-size:.875rem;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.strip{list-style:none;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.strip li{display:grid;place-items:center;gap:0;min-height:52px;border-radius:9px;border:1px solid var(--line);font-family:var(--font-mono);font-size:.9375rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.strip li small{font-size:.6875rem;line-height:1.1;min-height:.75rem;font-family:var(--font-body);font-weight:700}
+.strip li.done{background:var(--sunk);color:var(--ink)}
+.strip li.cur{border:2px solid var(--primary);background:var(--primary);color:var(--on-primary);font-weight:500}
+.strip li .t-inc{color:var(--inc)}
+.strip li .t-dec{color:var(--dec)}
+.strip li.cur small{color:inherit}
+.next{font-size:.875rem;color:var(--muted)}
+.finish{display:grid;gap:10px;padding-block:6px}
+.finish h2{font-size:1.5rem}
+
+/* progress */
+.bar-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-block:8px 4px}
+.pct{font-family:var(--font-display);font-weight:800;font-size:2rem;line-height:1}
+.sil{display:block;width:100%;height:auto}
+.sil .bg{fill:var(--sunk);stroke:var(--muted);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.sil .done{fill:var(--primary)}
+.sil .turn{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.sil .mark{stroke:var(--inc);stroke-width:2;vector-effect:non-scaling-stroke}
+.sil .dot{fill:var(--inc);stroke:var(--surface);stroke-width:2;vector-effect:non-scaling-stroke}
+.sil .base{stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.caps{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:.75rem;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.facts dt{font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.facts dd{font-family:var(--font-display);font-weight:700;font-size:1.125rem;font-variant-numeric:tabular-nums}
+
+/* yarn / notes / settings */
+.form{display:grid;gap:12px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row label{font-size:.875rem;color:var(--muted)}
+.row > *{min-width:0}
+.yarn-out{display:grid;gap:4px;font-size:.9375rem}
+.yarn-out b{font-variant-numeric:tabular-nums}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px}
+summary{cursor:pointer;min-height:52px;display:flex;align-items:center;font-family:var(--font-display);font-weight:700;font-size:1.0625rem}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
+details > div{padding-bottom:18px;display:grid;gap:12px}
+.abbr{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.9375rem}
+.abbr dt{font-family:var(--font-mono);font-weight:500}
+.abbr dd{min-width:0}
+
+/* buttons */
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn.warn{border-color:var(--inc);color:var(--inc)}
+
+.bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:5;
+  display:flex;gap:10px;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:var(--bg);border-top:1px solid var(--line);
+}
+.bar-inner{display:flex;gap:10px;width:100%;max-width:720px;margin:0 auto}
+.bar .btn{min-height:60px;font-size:1.0625rem}
+.bar .primary{flex:1;font-size:1.1875rem}
+.sync{font-size:.8125rem;color:var(--muted);text-align:center}
+.credit{font-size:.75rem;color:var(--muted);text-align:center}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: no-preference){
+  .seg button,.btn{transition:background-color .12s,color .12s}
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <p class="eyebrow">PetiteKnit · 編織追蹤器</p>
+    <h1>Sophie Shawl</h1>
+    <p class="spec num" id="spec"></p>
+    <div class="seg" role="radiogroup" aria-label="披肩尺寸" id="seg">
+      <button type="button" role="radio" data-size="S" aria-checked="false">S</button>
+      <button type="button" role="radio" data-size="M" aria-checked="false">M</button>
+      <button type="button" role="radio" data-size="L" aria-checked="false">L</button>
+      <button type="button" role="radio" data-size="C" aria-checked="false">自訂</button>
+    </div>
+    <div class="custom" id="customWrap" hidden>
+      <label for="customN">增針組數（每組 6 行）</label>
+      <input type="number" id="customN" min="2" max="120" step="1" inputmode="numeric">
+      <span class="small">減針組數會自動設為少 1 組</span>
+    </div>
+  </header>
+
+  <section class="card hero" id="hero" aria-live="polite"></section>
+
+  <section class="card" aria-labelledby="progTitle">
+    <h2 id="progTitle">進度</h2>
+    <div class="bar-head">
+      <span class="pct num" id="pct">0%</span>
+      <span class="small num" id="rowsOf"></span>
+    </div>
+    <svg id="sil" class="sil" viewBox="0 0 720 180" role="img" aria-label="披肩輪廓，深色部分是已織完的長度"></svg>
+    <div class="caps">
+      <span id="capStart"></span>
+      <span id="capPeak"></span>
+      <span id="capEnd"></span>
+    </div>
+    <p class="small" style="margin-top:8px">橫軸是行數，高度是針數（高度放大示意）。虛線是增針與減針的分界。</p>
+    <dl class="facts">
+      <div><dt>目前針數</dt><dd id="factSts"></dd></div>
+      <div><dt>織片長度</dt><dd id="factLen"></dd></div>
+      <div><dt>已織橫紋</dt><dd id="factRidge"></dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="yarnTitle">
+    <h2 id="yarnTitle">毛線用量</h2>
+    <div class="form">
+      <div class="row">
+        <label for="yarnKind">毛線</label>
+        <select id="yarnKind">
+          <option value="gepard">Gepard Eco Cashmere Vintage</option>
+          <option value="sandnes">Sandnes Garn Alpakka Ull</option>
+          <option value="other">其他毛線</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="yarnG">總重量（g）</label>
+        <input type="number" id="yarnG" min="0" step="1" inputmode="numeric" style="width:7rem">
+      </div>
+      <div class="yarn-out" id="yarnOut"></div>
+      <p class="small">已用與剩餘量依每一行的針數比例估算，是參考值。圖解建議：線比建議量少時，先稱重，織增針到線剩約一半多一點（例如 140 g 剩 72 g）就改織減針。</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="noteTitle">
+    <h2 id="noteTitle">備註</h2>
+    <div class="form">
+      <label class="vh" for="notes">備註</label>
+      <textarea id="notes" placeholder="毛線色號、批號、換線的位置、鬆緊度的心得……"></textarea>
+    </div>
+  </section>
+
+  <details>
+    <summary>跳到指定行、重設進度</summary>
+    <div>
+      <div class="row">
+        <label for="jump">已經織完幾行</label>
+        <input type="number" id="jump" min="0" step="1" inputmode="numeric" style="width:6.5rem">
+        <button type="button" class="btn" id="jumpBtn">套用</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn warn" id="resetBtn">重設進度</button>
+        <span id="resetAsk" hidden class="row">
+          <span class="small">進度會歸零，備註與毛線設定保留。</span>
+          <button type="button" class="btn warn" id="resetYes">確定歸零</button>
+          <button type="button" class="btn" id="resetNo">取消</button>
+        </span>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>縮寫與針法說明</summary>
+    <div>
+      <dl class="abbr">
+        <dt>k</dt><dd>下針</dd>
+        <dt>p</dt><dd>上針</dd>
+        <dt>kfb</dt><dd>加針：同一針先織前線圈，再織後線圈，才把針目從左針取下</dd>
+        <dt>skp</dt><dd>減針：滑 1 針（如織下針），織 1 下針，再把滑過的針目套過剛織好的針</dd>
+        <dt>sl3 wyif</dt><dd>最後 3 針如織上針般穿入針、不織，線放在前面，直接滑到右針。這 3 針形成兩側的 i-cord 邊</dd>
+        <dt>RS / WS</dt><dd>正面 / 反面</dd>
+        <dt>sts</dt><dd>針數</dd>
+      </dl>
+      <p class="small">換線：剩 3 針時剪線並接上新線，線頭沿 i-cord 邊往兩個方向各藏一條，邊緣最平整。</p>
+    </div>
+  </details>
+
+  <p class="sync" id="sync" role="status"></p>
+  <p class="credit">依 PetiteKnit「Sophie Shawl」圖解製作，圖解版權屬 Mette Wendelboe Okkels，僅供個人使用。</p>
+</div>
+
+<nav class="bar" aria-label="行數操作">
+  <div class="bar-inner">
+    <button type="button" class="btn" id="prev">上一行</button>
+    <button type="button" class="btn primary" id="next">完成第 1 行</button>
+  </div>
+</nav>
+
+<script>
+/*LOGIC-START*/
+const CAST_ON = 6;
+const SIZES = {
+  S: { ni: 42, len: 170, w: 28 },
+  M: { ni: 53, len: 210, w: 34 },
+  L: { ni: 60, len: 240, w: 38 }
+};
+const YARN = {
+  gepard:  { S: 100, M: 150, L: 200 },
+  sandnes: { S: 150, M: 250, L: 300 }
+};
+
+function rowInfo(n, ni, nd, incEnd, decEnd, midEnd) {
+  let phase, rep = 1, reps = 1, r, cells, side, kind, delta = 0;
+  if (n <= incEnd) {
+    phase = 'inc'; rep = Math.ceil(n / 6); reps = ni; r = (n - 1) % 6 + 1; cells = 6;
+    side = r % 2 ? 'WS' : 'RS';
+    if (r === 6) { kind = 'inc'; delta = 1; } else kind = 'plain';
+  } else if (n <= decEnd) {
+    const m = n - incEnd;
+    phase = 'dec'; rep = Math.ceil(m / 6); reps = nd; r = (m - 1) % 6 + 1; cells = 6;
+    side = r % 2 ? 'WS' : 'RS';
+    if (r === 6) { kind = 'dec'; delta = -1; } else kind = 'plain';
+  } else if (n <= midEnd) {
+    phase = 'mid'; r = n - decEnd; cells = 5;
+    side = r % 2 ? 'WS' : 'RS'; kind = 'plain';
+  } else {
+    phase = 'end'; r = n - midEnd; cells = 5;
+    side = r % 2 ? 'RS' : 'WS';
+    if (r === 1) { kind = 'end1'; delta = -1; }
+    else if (r === 5) kind = 'bind';
+    else kind = 'end';
+  }
+  return { phase, rep, reps, r, cells, side, kind, delta };
+}
+
+function buildPlan(ni) {
+  const nd = ni - 1;
+  const incEnd = 6 * ni, decEnd = incEnd + 6 * nd, midEnd = decEnd + 5, total = midEnd + 5;
+  const rows = [], cum = [0];
+  let sts = CAST_ON;
+  for (let n = 1; n <= total; n++) {
+    const row = rowInfo(n, ni, nd, incEnd, decEnd, midEnd);
+    row.n = n; row.before = sts; row.after = sts + row.delta; sts = row.after;
+    cum.push(cum[n - 1] + row.before);
+    rows.push(row);
+  }
+  return { ni, nd, incEnd, decEnd, midEnd, total, rows, cum };
+}
+
+function stsAt(p, done) { return done <= 0 ? CAST_ON : p.rows[done - 1].after; }
+/*LOGIC-END*/
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const plans = {};
+const getPlan = ni => plans[ni] || (plans[ni] = buildPlan(ni));
+
+/* ---------- state ---------- */
+const KEY = 'sophie-shawl-tracker-v1';
+const defaults = () => ({ v: 1, size: 'M', customN: 50, done: 0, yarnKind: 'gepard', yarnG: null, notes: '', updatedAt: 0 });
+let state = defaults();
+let localOK = true;
+let syncMode = 'local'; // local | saving | synced | error
+
+function sanitize(o) {
+  const d = defaults();
+  if (!o || typeof o !== 'object') return d;
+  const s = {
+    v: 1,
+    size: ['S', 'M', 'L', 'C'].includes(o.size) ? o.size : d.size,
+    customN: Number.isFinite(o.customN) ? clamp(Math.round(o.customN), 2, 120) : d.customN,
+    done: Number.isFinite(o.done) ? Math.max(0, Math.round(o.done)) : 0,
+    yarnKind: ['gepard', 'sandnes', 'other'].includes(o.yarnKind) ? o.yarnKind : d.yarnKind,
+    yarnG: Number.isFinite(o.yarnG) && o.yarnG >= 0 ? o.yarnG : null,
+    notes: typeof o.notes === 'string' ? o.notes.slice(0, 5000) : '',
+    updatedAt: Number.isFinite(o.updatedAt) ? o.updatedAt : 0
+  };
+  s.done = Math.min(s.done, getPlan(niOf(s)).total);
+  return s;
+}
+function niOf(s) { return s.size === 'C' ? s.customN : SIZES[s.size].ni; }
+
+function loadLocal() {
+  try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }
+  catch (e) { localOK = false; return null; }
+}
+function saveLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); localOK = true; }
+  catch (e) { localOK = false; }
+}
+
+/* ---------- sync (private per-viewer document) ---------- */
+let docRef = null, flushTimer = 0, busy = false, pending = false;
+function persist() {
+  state.updatedAt = Date.now();
+  saveLocal();
+  if (!docRef) { setSync('local'); return; }
+  setSync('saving');
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(flush, 500);
+}
+async function flush() {
+  if (busy) { pending = true; return; }
+  busy = true;
+  try {
+    do {
+      pending = false;
+      await docRef.set(JSON.parse(JSON.stringify(state)));
+    } while (pending);
+    setSync('synced');
+  } catch (e) {
+    setSync('error');
+  }
+  busy = false;
+}
+function setSync(mode) {
+  syncMode = mode;
+  const el = $('sync');
+  if (!el) return;
+  const t = {
+    saving: '同步中…',
+    synced: '進度已同步到你的帳號，換裝置也能接著織。',
+    error: '同步失敗，進度仍存在這個瀏覽器。下次記錄時會再試一次。',
+    local: localOK ? '進度存在這個瀏覽器，尚未同步到帳號。' : '目前無法儲存進度，關閉頁面後會消失。'
+  };
+  el.textContent = t[mode];
+}
+function adopt(remote) {
+  state = sanitize(remote);
+  saveLocal();
+  render();
+  $('notes').value = state.notes;
+}
+const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+async function initSync() {
+  try {
+    if (!(window.claude && typeof window.claude.use === 'function')) return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    docRef = db.collection('data/users/' + id).doc('tracker');
+    const snap = await withTimeout(docRef.get(), 10000);
+    const remote = snap.exists ? snap.data() : null;
+    const hasLocal = state.updatedAt > 0;
+    if (remote && Number(remote.updatedAt) > state.updatedAt) {
+      adopt(remote);
+      setSync('synced');
+    } else if (hasLocal && (!remote || state.updatedAt > Number(remote.updatedAt))) {
+      setSync('saving');
+      await docRef.set(JSON.parse(JSON.stringify(state)));
+      setSync('synced');
+    } else {
+      setSync('synced');
+    }
+    docRef.onSnapshot(s => {
+      if (!s.exists || s.metadata.hasPendingWrites) return;
+      const r = s.data();
+      if (r && Number(r.updatedAt) > state.updatedAt) { adopt(r); }
+    }, () => { docRef = null; setSync('local'); });
+  } catch (e) {
+    docRef = null;
+    setSync('local');
+  }
+}
+
+/* ---------- copy for each row ---------- */
+const SL = '最後 3 針不織，像要織上針那樣穿入針，線放在前面（wyif）直接滑過去';
+const SKP = '減針：滑 1 針（如織下針），織 1 下針，再把滑過的針目套過剛織好的針';
+function stepsFor(row) {
+  switch (row.kind) {
+    case 'inc': return [
+      ['k2', '織 2 針下針'],
+      ['kfb', '加針：同一針先織前線圈，再織後線圈，才把針目從左針取下'],
+      ['k', '其餘織下針，織到剩最後 3 針'],
+      ['sl3 wyif', SL]];
+    case 'dec': return [
+      ['k3', '織 3 針下針'],
+      ['skp', SKP],
+      ['k', '其餘織下針，織到剩最後 3 針'],
+      ['sl3 wyif', SL]];
+    case 'end1': return [
+      ['k2', '織 2 針下針'],
+      ['skp', SKP],
+      ['sl3 wyif', SL + '。這一行完成後剩 6 針']];
+    case 'end': return [
+      ['k3', '織 3 針下針'],
+      ['sl3 wyif', SL]];
+    case 'bind': return [
+      ['bo 3 k', '前 3 針依下針方式收針'],
+      ['bo 3 p', '最後 3 針依上針方式收針'],
+      ['藏線', '收完後，把所有線頭藏好']];
+    default: return [
+      ['k', '全部織下針，織到剩最後 3 針'],
+      ['sl3 wyif', SL]];
+  }
+}
+function phaseLabel(row) {
+  if (row.phase === 'inc') return `增針段 · 第 ${row.rep} / ${row.reps} 組`;
+  if (row.phase === 'dec') return `減針段 · 第 ${row.rep} / ${row.reps} 組`;
+  if (row.phase === 'mid') return '平編 5 行';
+  return '收尾 5 行';
+}
+function cellTag(row, c) {
+  if (row.phase === 'inc' && c === 6) return ['t-inc', '＋1'];
+  if (row.phase === 'dec' && c === 6) return ['t-dec', '－1'];
+  if (row.phase === 'end' && c === 1) return ['t-dec', '－1'];
+  if (row.phase === 'end' && c === 5) return ['', '收'];
+  return ['', ''];
+}
+function nextText(p, n) {
+  for (let k = n + 1; k <= p.total; k++) {
+    const r = p.rows[k - 1];
+    if (r.delta !== 0) return `下一個${r.delta > 0 ? '加針' : '減針'}行：第 ${k} 行（再 ${k - n} 行）`;
+  }
+  return p.rows[n - 1].kind === 'bind' ? '' : `之後沒有加減針，再 ${p.total - n} 行就織完。`;
+}
+
+function heroHTML(p, done) {
+  if (done >= p.total) {
+    return `<div class="finish"><span class="pill dec" style="justify-self:start">全部完成</span>
+      <h2>Sophie Shawl 織好了</h2>
+      <p>${p.total} 行全部完成。最後一步：把所有線頭沿 i-cord 邊藏好。</p></div>`;
+  }
+  const row = p.rows[done];
+  const pillCls = row.phase === 'inc' ? 'inc' : row.phase === 'dec' ? 'dec' : '';
+  let callout;
+  if (row.delta > 0) callout = `<p class="callout inc"><b>＋1 加針</b>針數 ${row.before} → ${row.after}</p>`;
+  else if (row.delta < 0) callout = `<p class="callout dec"><b>－1 減針</b>針數 ${row.before} → ${row.after}</p>`;
+  else if (row.kind === 'bind') callout = `<p class="callout"><b>收針</b>最後一行</p>`;
+  else callout = `<p class="callout">平編行，針數維持 ${row.before} 針</p>`;
+  const steps = stepsFor(row).map(([c, t]) => `<li><code>${c}</code><span>${t}</span></li>`).join('');
+  let cells = '';
+  for (let c = 1; c <= row.cells; c++) {
+    const st = c < row.r ? 'done' : c === row.r ? 'cur' : '';
+    const [cls, tag] = cellTag(row, c);
+    cells += `<li class="${st}" aria-label="第 ${c} 行${tag ? '，' + tag : ''}">${c}<small class="${cls}">${tag}</small></li>`;
+  }
+  const cast = done === 0 ? `<p class="cast">開始前：用 5 mm（US8）60 cm 環形針起 6 針。</p>` : '';
+  const nx = nextText(p, done + 1);
+  return `<div class="hero-top"><span class="pill ${pillCls}">${phaseLabel(row)}</span>
+      <span class="side">${row.side} ${row.side === 'RS' ? '正面' : '反面'}</span></div>
+    <div class="rownum"><span class="big num">${row.n}</span><span class="of num">/ ${p.total} 行</span></div>
+    ${cast}${callout}
+    <ol class="steps">${steps}</ol>
+    <ol class="strip" aria-label="這一組的 ${row.cells} 行">${cells}</ol>
+    ${nx ? `<p class="next">${nx}</p>` : ''}`;
+}
+
+/* ---------- silhouette ---------- */
+let silKey = null, geom = null;
+function buildSil(p) {
+  const W = 720, H = 180, base = 170;
+  const lenCm = p.total / 3;
+  let k = 1.3;
+  const rawY = s => (s / 1.7) / lenCm * W;
+  k = Math.min(k, 150 / rawY(p.ni + CAST_ON));
+  const yOf = s => rawY(s) * k;
+  const x = n => n / p.total * W;
+  const pts = [[0, CAST_ON]];
+  p.rows.forEach(r => { if (r.delta !== 0) pts.push([r.n, r.after]); });
+  pts.push([p.total, p.rows[p.total - 1].after]);
+  const top = pts.map(([n, s]) => `L${x(n).toFixed(1)} ${(base - yOf(s)).toFixed(1)}`).join(' ');
+  const d = `M0 ${base} ${top} L${W} ${base} Z`;
+  const peak = yOf(p.ni + CAST_ON);
+  const tx = x(p.incEnd).toFixed(1);
+  $('sil').innerHTML =
+    `<defs><clipPath id="silClip"><rect id="silClipRect" x="0" y="0" width="0" height="${H}"/></clipPath></defs>
+     <path class="bg" d="${d}"/>
+     <path class="done" d="${d}" clip-path="url(#silClip)"/>
+     <line class="base" x1="0" y1="${base}" x2="${W}" y2="${base}"/>
+     <line class="turn" x1="${tx}" y1="${base}" x2="${tx}" y2="${(base - peak).toFixed(1)}"/>
+     <line class="mark" id="silMark" x1="0" y1="${(base - peak - 8).toFixed(1)}" x2="0" y2="${base + 4}"/>
+     <circle class="dot" id="silDot" r="5" cx="0" cy="${base}"/>`;
+  geom = { x, yOf, base, peak };
+  silKey = p.ni;
+}
+function updateSil(p, done) {
+  if (silKey !== p.ni) buildSil(p);
+  const xs = geom.x(done);
+  $('silClipRect').setAttribute('width', xs.toFixed(1));
+  const m = $('silMark');
+  m.setAttribute('x1', xs.toFixed(1)); m.setAttribute('x2', xs.toFixed(1));
+  const dot = $('silDot');
+  dot.setAttribute('cx', xs.toFixed(1));
+  dot.setAttribute('cy', (geom.base - geom.yOf(stsAt(p, done))).toFixed(1));
+}
+
+/* ---------- yarn ---------- */
+function round5(v) { return Math.round(v / 5) * 5; }
+function defaultG(s, p) {
+  if (s.yarnKind === 'other') return null;
+  if (s.size !== 'C') return YARN[s.yarnKind][s.size];
+  const L = getPlan(SIZES.L.ni);
+  return round5(YARN[s.yarnKind].L * p.cum[p.total] / L.cum[L.total]);
+}
+
+/* ---------- render ---------- */
+function render() {
+  const ni = niOf(state);
+  const p = getPlan(ni);
+  state.done = clamp(state.done, 0, p.total);
+  const done = state.done;
+
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.size === state.size)));
+  $('customWrap').hidden = state.size !== 'C';
+  if (document.activeElement !== $('customN')) $('customN').value = state.customN;
+
+  const lenTotal = state.size === 'C' ? Math.round(p.total / 3) : SIZES[state.size].len;
+  const widthCm = state.size === 'C' ? Math.round((ni + CAST_ON) / 1.7) : SIZES[state.size].w;
+  $('spec').textContent = `長約 ${lenTotal} cm（尖端到尖端）· 中央寬約 ${widthCm} cm · 5 mm 針 · 17 針 × 30 行 = 10 cm`;
+
+  $('hero').innerHTML = heroHTML(p, done);
+
+  const pct = Math.round(done / p.total * 100);
+  $('pct').textContent = pct + '%';
+  $('rowsOf').textContent = `已完成 ${done} / ${p.total} 行`;
+  $('capStart').textContent = `起針 · ${CAST_ON} 針`;
+  $('capPeak').textContent = `最寬 · ${ni + CAST_ON} 針（第 ${p.incEnd} 行）`;
+  $('capEnd').textContent = `收針 · 第 ${p.total} 行`;
+  updateSil(p, done);
+
+  $('factSts').textContent = `${stsAt(p, done)} 針`;
+  $('factLen').textContent = `約 ${Math.round(done / p.total * lenTotal)} / ${lenTotal} cm`;
+  $('factRidge').textContent = `${Math.floor(done / 2)} 條`;
+
+  $('yarnKind').value = state.yarnKind;
+  const defG = defaultG(state, p);
+  if (document.activeElement !== $('yarnG')) {
+    const v = state.yarnG != null ? state.yarnG : defG;
+    $('yarnG').value = v != null ? v : '';
+  }
+  const G = state.yarnG != null ? state.yarnG : defG;
+  if (G == null || G <= 0) {
+    $('yarnOut').innerHTML = '<span class="small">輸入毛線總重量後，會顯示已用量與剩餘量。</span>';
+  } else {
+    const used = G * p.cum[done] / p.cum[p.total];
+    const turn = G * 72 / 140;
+    $('yarnOut').innerHTML =
+      `<span>已用約 <b>${Math.round(used)} g</b>，還剩約 <b>${Math.round(G - used)} g</b></span>` +
+      `<span>改織減針（第 ${p.incEnd} 行後）時，線剩約 <b>${Math.round(turn)} g</b> 較理想</span>`;
+  }
+
+  if (document.activeElement !== $('notes') && $('notes').value !== state.notes) $('notes').value = state.notes;
+  if (document.activeElement !== $('jump')) $('jump').value = done;
+
+  $('prev').disabled = done <= 0;
+  const nx = $('next');
+  nx.disabled = done >= p.total;
+  nx.textContent = done >= p.total ? '全部完成' : done + 1 === p.total ? '完成最後一行' : `完成第 ${done + 1} 行`;
+}
+
+/* ---------- actions ---------- */
+function step(delta) {
+  const p = getPlan(niOf(state));
+  const nd = clamp(state.done + delta, 0, p.total);
+  if (nd === state.done) return;
+  state.done = nd;
+  persist();
+  render();
+}
+$('next').addEventListener('click', () => step(1));
+$('prev').addEventListener('click', () => step(-1));
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+});
+
+$('seg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-size]');
+  if (!b || b.dataset.size === state.size) return;
+  state.size = b.dataset.size;
+  state.done = Math.min(state.done, getPlan(niOf(state)).total);
+  persist();
+  render();
+});
+$('customN').addEventListener('input', e => {
+  const v = parseInt(e.target.value, 10);
+  if (!Number.isFinite(v) || v < 2 || v > 120) return;
+  state.customN = v;
+  state.done = Math.min(state.done, getPlan(niOf(state)).total);
+  persist();
+  render();
+});
+$('yarnKind').addEventListener('change', e => {
+  state.yarnKind = e.target.value;
+  state.yarnG = null;
+  persist();
+  render();
+});
+$('yarnG').addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  state.yarnG = Number.isFinite(v) && v >= 0 ? v : null;
+  persist();
+  render();
+});
+$('notes').addEventListener('input', e => {
+  state.notes = e.target.value.slice(0, 5000);
+  persist();
+});
+$('jumpBtn').addEventListener('click', () => {
+  const v = parseInt($('jump').value, 10);
+  if (!Number.isFinite(v)) return;
+  const p = getPlan(niOf(state));
+  state.done = clamp(v, 0, p.total);
+  persist();
+  render();
+});
+$('resetBtn').addEventListener('click', () => { $('resetAsk').hidden = false; $('resetBtn').hidden = true; });
+$('resetNo').addEventListener('click', () => { $('resetAsk').hidden = true; $('resetBtn').hidden = false; });
+$('resetYes').addEventListener('click', () => {
+  state.done = 0;
+  $('resetAsk').hidden = true; $('resetBtn').hidden = false;
+  persist();
+  render();
+});
+
+/* ---------- boot ---------- */
+(function boot() {
+  const local = loadLocal();
+  if (local) state = sanitize(local);
+  $('notes').value = state.notes;
+  render();
+  setSync('local');
+  initSync();
+})();
+</script>
+
+</body></html>
